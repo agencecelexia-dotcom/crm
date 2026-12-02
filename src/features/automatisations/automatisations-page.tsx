@@ -16,6 +16,7 @@ import { useReglages, useSetReglage, useRelances, destinataireRelance, type Regl
 import { AUTOMATISATIONS, FAMILLES, type FamilleAutomatisation } from './catalogue'
 import { DETAILS_CRM, noticeN8n } from './descriptions'
 import { AutomatisationDetails } from './automatisation-details'
+import { SequencesRelance } from './sequences-relance'
 import { useAutomatisationsN8n, useJournalAutomatisations, useModifierN8n } from './use-n8n'
 import type { AutomatisationN8n } from '../../../supabase/functions/_automatisations-n8n'
 
@@ -162,6 +163,8 @@ export function AutomatisationsPage() {
         <time className="shrink-0 text-xs text-muted-foreground" dateTime={x.created_at}>{formatDateHeure(x.created_at)}</time>
       </li>)}</ul>}
     </details>
+    {r && <SequencesRelance active={!!r.bascules.auto_sequence_inscription} />}
+
     <details className="rounded-xl border bg-card p-4 sm:p-5"><summary className="cursor-pointer font-semibold">Historique des relances</summary>
       {relances.isError ? <p role="alert" className="mt-3 text-sm text-destructive">Historique indisponible.</p> : relances.isPending ? <Chargement /> : !relances.data?.length ? <p className="mt-3 text-sm text-muted-foreground">Aucune relance enregistrée pour le moment.</p> : <ul className="mt-3 divide-y">{relances.data.map((x) => <li key={x.id} className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:justify-between"><span>{TYPE_LABEL[x.type] ?? x.type} · {destinataireRelance(x)}{x.projet?.client_nom ? ` · ${x.projet.client_nom}` : ''}</span><span className="shrink-0 text-xs text-muted-foreground">{formatDateHeure(x.sent_at)}</span></li>)}</ul>}
     </details>

@@ -196,6 +196,14 @@ export const AUTOMATISATIONS: Automatisation[] = [
 
   // ---- E-mails externes -----------------------------------------------
   {
+    cle: 'auto_sequence_inscription',
+    famille: 'mail_externe',
+    titre: 'Séquence inscription et signature',
+    description:
+      'Relance par email les invités qui n’ont pas rempli le formulaire et les inscrits qui n’ont pas signé. 4 emails au plus.',
+    declencheur: 'Un par soir, entre 18 h et 20 h, 7 jours sur 7',
+  },
+  {
     cle: 'auto_mail_invitation',
     famille: 'mail_externe',
     titre: 'Invitation d’un commercial',

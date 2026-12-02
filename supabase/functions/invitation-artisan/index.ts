@@ -21,11 +21,18 @@ Deno.serve(async (req) => {
     if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return json({ ok: false }, 403)
     if (p.action === 'prendre') {
       const { data, error } = await admin.from('invitations_artisans').update({ etat: 'en_cours' }).eq('id', p.id).eq('etat', 'reserve').select('id').maybeSingle()
-      return json({ ok: !error && !!data })
+      if (error) return json({ ok: false })
+      if (data) return json({ ok: true })
+      // Le même scénario n8n porte la séquence de relance (0202).
+      const relance = await admin.rpc('prendre_envoi_relance', { p_id: p.id })
+      return json({ ok: !relance.error && relance.data === true })
     }
     if (typeof p.message_id !== 'string' || !/^[\w-]{1,200}$/.test(p.message_id)) return json({ ok: false }, 400)
     const { data, error } = await admin.from('invitations_artisans').update({ etat: 'confirme', gmail_message_id: p.message_id, envoye_at: new Date().toISOString() }).eq('id', p.id).in('etat', ['en_cours', 'incertain']).select('id').maybeSingle()
-    return json({ ok: !error && !!data, id: p.id })
+    if (error) return json({ ok: false, id: p.id })
+    if (data) return json({ ok: true, id: p.id })
+    const relance = await admin.rpc('confirmer_envoi_relance', { p_id: p.id, p_message: p.message_id })
+    return json({ ok: !relance.error && relance.data === true, id: p.id })
   }
 
   try {

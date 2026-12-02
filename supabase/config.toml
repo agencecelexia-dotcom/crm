@@ -60,3 +60,13 @@ verify_jwt = false
 # Session ET rôle fondateur contrôlés dans la fonction ; clé n8n côté serveur.
 [functions.automatisations-n8n]
 verify_jwt = false
+
+# Séquence de relance inscription/signature : appelée par la tâche planifiée
+# `sequence_relance_tick` (pg_net), sans JWT. Clé RELANCE_INSCRIPTION_CLE.
+[functions.relance-inscription]
+verify_jwt = false
+
+# Rappelée par n8n avec un secret partagé (non JWT) ; la session des membres est
+# contrôlée dans la fonction.
+[functions.invitation-artisan]
+verify_jwt = false
