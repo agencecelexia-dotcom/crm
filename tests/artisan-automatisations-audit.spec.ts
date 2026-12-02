@@ -21,6 +21,7 @@ async function installer(page: Page, options: { erreurN8n?: boolean; refusComman
   const journal: object[] = []
   await page.route('**/rest/v1/app_settings?**', async (route) => route.fulfill({ status: options.erreurCrm ? 500 : 200, json: options.erreurCrm ? { message: 'Indisponible' } : Object.entries(settings).map(([cle, valeur]) => ({ cle, valeur })) }))
   await page.route('**/rest/v1/relances?**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/rest/v1/sequences_relance?**', (route) => route.fulfill({ json: [] }))
   await page.route('**/rest/v1/automatisations_journal?**', (route) => route.fulfill({ json: journal }))
   await page.route('**/rest/v1/rpc/regler_automatisation', async (route) => {
     const body = route.request().postDataJSON(); commandes.push(body)
@@ -125,4 +126,30 @@ test('la réactivation du scénario destructeur explique l’action et permet d�
   await expect(bouton).not.toBeChecked(); expect(b.commandes).toHaveLength(0)
   await bouton.click(); await page.getByRole('button', { name: 'Réactiver ce scénario' }).click()
   await expect(bouton).toBeChecked(); expect(b.commandes).toHaveLength(1)
+})
+
+test('séquence inscription et signature : file, aperçu des emails et arrêt par personne', async ({ page }) => {
+  const b = await installer(page)
+  const file = [{ id: 'seq-fictive', type: 'formulaire', email: 'camille@exemple.test', prenom: 'Camille', nom: 'Exemple', societe: 'Atelier fictif', etape: 0, prochain_at: '2026-01-01T17:00:00Z', etat: 'active', motif: null, sequences_relance_envois: [] }]
+  const arrets: object[] = []
+  await page.route('**/rest/v1/sequences_relance?**', (route) => route.fulfill({ json: file }))
+  await page.route('**/rest/v1/rpc/arreter_sequence_relance', async (route) => {
+    arrets.push(route.request().postDataJSON())
+    file[0] = { ...file[0], etat: 'arretee', motif: 'arret_manuel' as unknown as null }
+    await route.fulfill({ json: null })
+  })
+  await page.goto('/parametres/automatisations')
+  await page.getByText('Séquence inscription et signature (1 en file)').click()
+  await expect(page.getByText('0 / 4 envoyés', { exact: false })).toBeVisible()
+  await expect(page.frameLocator('iframe[title="Aperçu de l’email de relance"]').getByText('Il ne manque que votre inscription.')).toBeVisible()
+  await page.getByLabel('Aperçu des emails (nom et lien fictifs)').selectOption('signature-4')
+  await expect(page.frameLocator('iframe[title="Aperçu de l’email de relance"]').getByText('C’est notre dernier rappel.')).toBeVisible()
+  await page.getByRole('button', { name: 'Arrêter', exact: true }).click()
+  await page.getByRole('button', { name: 'Arrêter les relances' }).click()
+  await expect(page.getByText('Terminées ou arrêtées (1)')).toBeVisible()
+  expect(arrets).toEqual([{ p_id: 'seq-fictive' }])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  // L'aperçu est isolé (sandbox) : les scripts que le banc injecte dans chaque
+  // cadre y sont refusés. Aucune autre erreur n'est tolérée.
+  expect(b.erreursPage.filter((e) => !e.includes('sandboxed'))).toEqual([])
 })
